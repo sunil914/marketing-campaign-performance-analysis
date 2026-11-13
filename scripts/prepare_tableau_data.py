@@ -20,6 +20,10 @@ EXPECTED_COLUMNS = [
     "cons.conf.idx", "euribor3m", "nr.employed", "y", "conversion_flag",
     "prior_contacted", "age_band", "contact_attempt_band", "month_number",
 ]
+REQUIRED_CATEGORICAL_FIELDS = (
+    "job", "marital", "education", "default", "housing", "loan",
+    "contact", "month", "day_of_week", "poutcome", "y",
+)
 MONTH_NUMBER = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
     "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
@@ -94,6 +98,7 @@ def validate(path: Path) -> tuple[int, int, float, float, float, float]:
                 age = int(row["age"])
                 attempts = int(row["campaign"])
                 duration = int(row["duration"])
+                pdays = int(row["pdays"])
                 previous = int(row["previous"])
                 conversion = int(row["conversion_flag"])
                 prior_contacted = int(row["prior_contacted"])
@@ -102,6 +107,39 @@ def validate(path: Path) -> tuple[int, int, float, float, float, float]:
                 raise ValueError(
                     f"Invalid numeric value on CSV line {line_number}."
                 ) from exc
+
+            blank_fields = [
+                field for field in REQUIRED_CATEGORICAL_FIELDS
+                if not row[field].strip()
+            ]
+            if blank_fields:
+                raise ValueError(
+                    f"Blank categorical value on CSV line {line_number}: "
+                    f"{', '.join(blank_fields)}."
+                )
+
+            domain_failures = []
+            if age <= 0:
+                domain_failures.append("age must be positive")
+            if attempts <= 0:
+                domain_failures.append("campaign must be positive")
+            if duration < 0:
+                domain_failures.append("duration must be non-negative")
+            if pdays < 0:
+                domain_failures.append("pdays must be non-negative")
+            if previous < 0:
+                domain_failures.append("previous must be non-negative")
+            if conversion not in {0, 1}:
+                domain_failures.append("conversion_flag must be 0 or 1")
+            if prior_contacted not in {0, 1}:
+                domain_failures.append("prior_contacted must be 0 or 1")
+            if month_number not in range(1, 13):
+                domain_failures.append("month_number must be between 1 and 12")
+            if domain_failures:
+                raise ValueError(
+                    f"Invalid contact-level domain on CSV line {line_number}: "
+                    f"{'; '.join(domain_failures)}."
+                )
 
             expected_conversion = int(row["y"] == "yes")
             if row["y"] not in {"yes", "no"} or conversion != expected_conversion:

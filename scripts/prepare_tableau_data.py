@@ -33,6 +33,24 @@ EXPECTED_CONVERSIONS = 4_640
 EXPECTED_CONVERSION_RATE = 11.27
 EXPECTED_PREVIOUS_SUCCESS_RATE = 65.11
 EXPECTED_POUTCOMES = {"failure", "nonexistent", "success"}
+EXPECTED_FILTER_DOMAINS = {
+    "job": {
+        "admin.", "blue-collar", "entrepreneur", "housemaid", "management",
+        "retired", "self-employed", "services", "student", "technician",
+        "unemployed", "unknown",
+    },
+    "marital": {"divorced", "married", "single", "unknown"},
+    "education": {
+        "basic.4y", "basic.6y", "basic.9y", "high.school", "illiterate",
+        "professional.course", "university.degree", "unknown",
+    },
+    "default": {"no", "unknown", "yes"},
+    "housing": {"no", "unknown", "yes"},
+    "loan": {"no", "unknown", "yes"},
+    "contact": {"cellular", "telephone"},
+    "month": {"mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"},
+    "day_of_week": {"mon", "tue", "wed", "thu", "fri"},
+}
 EXPECTED_AVERAGE_ATTEMPTS = 2.57
 EXPECTED_AVERAGE_DURATION = 258.29
 EXPECTED_COMPRESSED_SHA256 = (
@@ -116,6 +134,17 @@ def validate(path: Path) -> tuple[int, int, float, float, float, float]:
                 raise ValueError(
                     f"Blank categorical value on CSV line {line_number}: "
                     f"{', '.join(blank_fields)}."
+                )
+
+            filter_domain_failures = [
+                f"{field}={row[field]!r}"
+                for field, expected_values in EXPECTED_FILTER_DOMAINS.items()
+                if row[field] not in expected_values
+            ]
+            if filter_domain_failures:
+                raise ValueError(
+                    f"Unexpected filter value on CSV line {line_number}: "
+                    f"{'; '.join(filter_domain_failures)}."
                 )
 
             domain_failures = []

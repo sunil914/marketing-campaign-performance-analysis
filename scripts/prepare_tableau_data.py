@@ -191,10 +191,11 @@ def validate(path: Path) -> tuple[int, int, float, float, float, float]:
                     f"Previous Outcome history mismatch on CSV line "
                     f"{line_number}."
                 )
-            if expected_no_history and pdays != 999:
+            if (pdays == 999) != expected_no_history:
+                expected_pdays = "999" if expected_no_history else "not 999"
                 raise ValueError(
-                    f"pdays must be 999 when there is no prior contact on "
-                    f"CSV line {line_number}."
+                    f"pdays must be {expected_pdays} for the recorded previous "
+                    f"contact history on CSV line {line_number}."
                 )
             if row["age_band"] != age_band(age):
                 raise ValueError(f"Age Band mismatch on CSV line {line_number}.")
